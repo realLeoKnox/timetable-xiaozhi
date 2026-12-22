@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>课序 · 连接网络</title>
+<style>
+*{box-sizing:border-box}body{background:#0a101d;color:#f0f6ff;font:16px/1.6 system-ui,sans-serif;margin:0}main{max-width:450px;margin:auto;padding:36px 22px}
+header{font-size:14px;color:#6bdfbf;letter-spacing:2px;display:flex;align-items:center;gap:10px}
+i{display:inline-block;background:#62d9b9;width:6px;height:20px;box-shadow:9px -5px #62d9b9,18px 3px #62d9b9;border-radius:3px;margin-right:20px}
+h1{font-size:30px;margin:24px 0 4px}p{color:#adbed3;font-size:14px;margin:4px 0 20px}
+label{display:block;margin:18px 0 7px;font-weight:600}input,select,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid #34445e;background:#152136;color:inherit;min-width:0}
+input:focus,select:focus{outline:2px solid #67dbbd}button{background:#67dbbd;color:#072b26;border:none;font-weight:bold;margin:22px 0 12px;cursor:pointer}
+button:disabled{opacity:.6}div{display:flex;align-items:center;position:relative}div button{position:absolute;right:4px;background:transparent;color:#74e0c5;width:auto;margin:0;font-size:14px}#pwd{padding-right:65px}
+#msg{color:#ffcd8e}small{color:#93a6c0}footer{margin-top:28px;border-top:1px solid #2c3b52;padding-top:16px} [hidden]{display:none}
+</style>
+<main><header><i></i>课序　/　TIMETABLE</header>
+<h1>连接新的 WiFi</h1><p>选一个 2.4 GHz 网络。配网期间，手机提示“无互联网连接”时，请保持连接。</p>
+<form id="form" method="post" action="/join" autocomplete="off">
+<label for="net">附近的网络</label><select id="net"><option value="">手动输入网络名称</option></select>
+<label for="name" id="nameLabel">网络名称</label><input id="name" autocapitalize="none" spellcheck="false" maxlength="32">
+<label for="pwd">WiFi 密码</label><div><input id="pwd" type="password" autocomplete="new-password" maxlength="63" required><button type="button" id="show">显示</button></div>
+<button id="submit">连接并保存</button><p id="msg" role="status"></p>
+</form><small>支持 WPA2 和 WPA3 个人网络。连接成功后才会替换旧配置。</small>
+<footer><p>提交后热点会关闭，请看课表屏幕确认结果。按遥控器返回键可取消配网。</p></footer></main>
+<script>
+const $=id=>document.getElementById(id),net=$('net'),ssid=$('name'),pwd=$('pwd'),msg=$('msg');
+fetch('/networks',{cache:'no-store'}).then(r=>r.json()).then(names=>{
+ for(const n of new Set(names))if(n)net.add(new Option(n,n));}).catch(()=>{msg.textContent='请手动输入网络名称。'});
+net.onchange=()=>{ssid.hidden=$('nameLabel').hidden=!!net.value;};
+$('show').onclick=()=>{pwd.type=pwd.type==='password'?'text':'password';$('show').textContent=pwd.type==='password'?'显示':'隐藏';};
+$('form').onsubmit=async e=>{
+ e.preventDefault();const n=net.value||ssid.value,p=pwd.value,len=s=>new TextEncoder().encode(s).length;
+ if(!n||len(n)>32){msg.textContent='网络名称应为 1–32 字节。';return;}
+ if(len(p)<8||len(p)>63){msg.textContent='密码应为 8–63 字节。';return;}
+ $('submit').disabled=true;msg.textContent='正在提交…';
+ try{const r=await fetch('/join',{method:'POST',headers:{'X-Timetable':'setup','Content-Type':'application/octet-stream'},body:n+'\n'+p});
+ if(!r.ok){msg.textContent='提交未成功，请检查输入并重试。';$('submit').disabled=false;return;}
+ pwd.value='';msg.textContent='已提交。请在课表屏幕上查看连接结果。';}
+ catch{msg.textContent='连接已断开，请查看课表屏幕。若还在配网页，请重新连接热点。';$('submit').disabled=false;}
+};
+</script></html>

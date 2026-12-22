@@ -1,0 +1,18 @@
+menu "Timetable display"
+    config TIMETABLE_URL
+        string "Timetable API URL"
+        default "https://example.invalid/api/timetable"
+    config LCD_INVERT_COLOR
+        bool "Invert LCD colors (ST7789 usually needs this)"
+        default y
+    config LCD_MIRROR_X
+        bool "Mirror LCD X (flip if image is mirrored)"
+        default n
+    config LCD_MIRROR_Y
+        bool "Mirror LCD Y (flip if image is upside down)"
+        default n
+    config FETCH_INTERVAL_MIN
+        int "Refetch timetable every N minutes"
+        default 30
+        range 5 720
+endmenu
